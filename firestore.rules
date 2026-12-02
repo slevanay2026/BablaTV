@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInstallId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.displayName is string &&
+             data.displayName.size() <= 100 &&
+             data.preferredLang in ['en', 'ku', 'ckb', 'tr', 'ar'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSavedSource(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.type in ['xtream', 'm3u'] &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
+             (!('url' in data) || (data.url is string && data.url.size() <= 2048)) &&
+             (!('server' in data) || (data.server is string && data.server.size() <= 512)) &&
+             (!('username' in data) || (data.username is string && data.username.size() <= 128)) &&
+             (!('password' in data) || (data.password is string && data.password.size() <= 128)) &&
+             (
+               (data.type == 'm3u' && 'url' in data && data.url is string && data.url.size() > 0) ||
+               (data.type == 'xtream' &&
+                 'server' in data && data.server is string && data.server.size() > 0 &&
+                 'username' in data && data.username is string && data.username.size() > 0 &&
+                 'password' in data && data.password is string)
+             ) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidAppStats(data) {
+      return data.installCount is int &&
+             data.installCount >= 1 &&
+             data.installCount <= 1000000000 &&
+             isValidInstallId(data.lastInstallId) &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidAppInstall(data, installId) {
+      return isValidInstallId(data.installId) &&
+             data.installId == installId &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLang', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'preferredLang', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLang', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /sources/{sourceId} {
+        allow get: if isValidId(userId) && isValidId(sourceId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(sourceId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'type', 'name', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'type', 'name', 'url', 'server', 'username', 'password', 'createdAt', 'updatedAt']) &&
+                         isValidSavedSource(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(sourceId) &&
+                         isOwner(userId) &&
+                         isValidSavedSource(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['type', 'name', 'url', 'server', 'username', 'password', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(sourceId) && isOwner(userId);
+      }
+    }
+
+    match /app_stats/{statId} {
+      allow get: if statId == 'global';
+      allow list: if false;
+
+      allow create: if statId == 'global' &&
+                       incoming().keys().hasAll(['installCount', 'lastInstallId', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['installCount', 'lastInstallId', 'updatedAt']) &&
+                       isValidAppStats(incoming()) &&
+                       incoming().installCount == 1 &&
+                       !exists(/databases/$(database)/documents/installs/$(incoming().lastInstallId)) &&
+                       existsAfter(/databases/$(database)/documents/installs/$(incoming().lastInstallId));
+
+      allow update: if statId == 'global' &&
+                       isValidAppStats(incoming()) &&
+                       incoming().installCount == existing().installCount + 1 &&
+                       !exists(/databases/$(database)/documents/installs/$(incoming().lastInstallId)) &&
+                       existsAfter(/databases/$(database)/documents/installs/$(incoming().lastInstallId)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['installCount', 'lastInstallId', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /installs/{installId} {
+      allow get, list, update, delete: if false;
+
+      allow create: if isValidInstallId(installId) &&
+                       incoming().keys().hasAll(['installId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['installId', 'createdAt']) &&
+                       isValidAppInstall(incoming(), installId) &&
+                       existsAfter(/databases/$(database)/documents/app_stats/global);
+    }
+  }
+}

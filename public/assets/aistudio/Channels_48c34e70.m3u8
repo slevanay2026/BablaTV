@@ -1,0 +1,43 @@
+#EXTM3U
+#EXTINF:-1,kidcohd
+http://avrstream.com:1935/live/kidcohd/playlist.m3u8
+#EXTINF:-1,mnal
+http://31.148.48.15/Rizhiy/index.m3u8
+#EXTINF:-1,2
+http://stv.mediacdn.ru/live/cdn/multimuzika/playlist.m3u8
+#EXTINF:-1,3
+http://stv.mediacdn.ru/live/cdn/mama/playlist.m3u8
+#EXTINF:-1,zoomo
+https://zoomoo-samsungau.amagi.tv/playlist.m3u8
+#EXTINF:-1,gia
+https://live20.bozztv.com/giatvplayout7/giatv-208314/playlist.m3u8
+#EXTINF:-1,Ryan
+https://ryanandfriends-samsungau.amagi.tv/playlist.m3u8
+#EXTINF:-1,Roya kids
+https://playlist.fasttvcdn.com/pl/ptllxjd03j6g9oxxjdfapg/roya-kids-originals/playlist.m3u8
+#EXTINF:-1,CN
+http://play1-qk.nmtv.cn/live/1686560464515368.m3u8
+#EXTINF:-1,Moon BUG
+https://moonbug-rokuus.amagi.tv/playlist.m3u8
+#EXTINF:-1,Ment
+http://ares.mnet.mk/hls/mnet-kids.m3u8
+#EXTINF:-1,amagi
+https://cdn-apse1-prod.tsv2.amagi.tv/linear/amg01076-lightningintern-kartoonchannel-samsungnz/playlist.m3u8
+#EXTINF:-1,55
+https://tv.wracanal10.com:3300/live/chinolatvlive.m3u8
+#EXTINF:-1,ABC kids
+https://c.mjh.nz/abc-kids.m3u8
+#EXTINF:-1,bejoy kid
+https://64b16f23efbee.streamlock.net/bejoy/bejoy/playlist.m3u8
+#EXTINF:-1,baby First
+https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/c8d16110-566c-4e95-a1df-55d175e9e201/manifest.m3u8
+#EXTINF:-1,Baby Shark
+https://c0c65b821b3542c3a4dca92702f59944.mediatailor.us-east-1.amazonaws.com/v1/master/04fd913bb278d8775298c26fdca9d9841f37601f/RakutenTV-eu_BabySharkTV/playlist.m3u8
+#EXTINF:-1,Afarin Baxcha Zhina
+https://5dcabf026b188.streamlock.net/afarinTV/livestream/playlist.m3u8
+#EXTINF:-1,ani kids
+http://stv.mediacdn.ru/live/cdn/ani/playlist.m3u8
+#EXTINF:-1,Afarin kids Sarina
+https://65f16f0fdfc51.streamlock.net/afarinTV/livestream/playlist.m3u8
+#EXTINF:-1,4 kids
+https://stream.4fun.tv:8889/hls/4fk_high/index.m3u8

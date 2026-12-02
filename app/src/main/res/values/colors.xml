@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="babla_obsidian">#FF0A0D13</color>
+    <color name="babla_surface">#FF121721</color>
+    <color name="babla_crimson">#FFE1262D</color>
+    <color name="babla_gold">#FFF2C14E</color>
+    <color name="babla_emerald">#FF1F9D55</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

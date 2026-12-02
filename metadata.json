@@ -1,0 +1,6 @@
+{
+  "name": "BABLA TV",
+  "description": "BABLA TV: Fast, lightweight live TV and streaming player optimized for Android phones, tablets, Smart TVs, and TV Boxes with remote control support, categories, favorites, and watch history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

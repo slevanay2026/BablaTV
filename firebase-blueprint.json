@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's language and account profile.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown on the Account screen."
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["en", "ku", "ckb", "tr", "ar"],
+          "description": "User's selected app language code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp submitted via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp submitted via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "preferredLang", "createdAt", "updatedAt"]
+    },
+    "SavedSource": {
+      "title": "SavedSource",
+      "description": "A user-added M3U8 playlist or Xtream Codes IPTV portal saved to the user's account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID matching the parent user document ID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["xtream", "m3u"],
+          "description": "Source kind: xtream portal or m3u playlist."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display label for the saved IPTV source."
+        },
+        "url": {
+          "type": "string",
+          "description": "M3U8 playlist URL when type is m3u."
+        },
+        "server": {
+          "type": "string",
+          "description": "Xtream portal base server URL when type is xtream."
+        },
+        "username": {
+          "type": "string",
+          "description": "Xtream account username when type is xtream."
+        },
+        "password": {
+          "type": "string",
+          "description": "Xtream account password when type is xtream."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp submitted via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp submitted via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "type", "name", "createdAt", "updatedAt"]
+    },
+    "AppStats": {
+      "title": "AppStats",
+      "description": "Aggregated public application install counter document (no PII).",
+      "type": "object",
+      "properties": {
+        "installCount": {
+          "type": "integer",
+          "description": "Total unique device installations registered atomically."
+        },
+        "lastInstallId": {
+          "type": "string",
+          "description": "Most recent unique installation UUID written atomically with /installs/{installId}."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp submitted via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["installCount", "lastInstallId", "updatedAt"]
+    },
+    "AppInstall": {
+      "title": "AppInstall",
+      "description": "Write-once unique device installation receipt preventing duplicate install increments.",
+      "type": "object",
+      "properties": {
+        "installId": {
+          "type": "string",
+          "description": "Client-generated UUID matching the document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp submitted via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["installId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile and language preference."
+    },
+    "/users/{userId}/sources/{sourceId}": {
+      "schema": {
+        "$ref": "#/entities/SavedSource"
+      },
+      "description": "User-saved IPTV M3U and Xtream sources scoped to the authenticated owner."
+    },
+    "/app_stats/{statId}": {
+      "schema": {
+        "$ref": "#/entities/AppStats"
+      },
+      "description": "Global non-PII app installation statistics document ('global')."
+    },
+    "/installs/{installId}": {
+      "schema": {
+        "$ref": "#/entities/AppInstall"
+      },
+      "description": "Write-once installation receipt paired atomically with /app_stats/global."
+    }
+  }
+}
