@@ -115,6 +115,43 @@
         }
       },
       "required": ["installId", "createdAt"]
+    },
+    "AppRelease": {
+      "title": "AppRelease",
+      "description": "Latest published app version metadata broadcast to all installed devices.",
+      "type": "object",
+      "properties": {
+        "latestVersionCode": {
+          "type": "integer",
+          "description": "Monotonically increasing Android versionCode of the newest release."
+        },
+        "latestVersionName": {
+          "type": "string",
+          "description": "Human-readable version label such as 1.2."
+        },
+        "downloadUrl": {
+          "type": "string",
+          "description": "HTTP/HTTPS URL where devices download or install the updated app."
+        },
+        "releaseNotes": {
+          "type": "string",
+          "description": "Optional summary of changes included in this update."
+        },
+        "forceUpdate": {
+          "type": "boolean",
+          "description": "Whether the prompt should emphasize an immediate update."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Firebase UID of the verified admin who published the release."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp submitted via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["latestVersionCode", "latestVersionName", "downloadUrl", "releaseNotes", "forceUpdate", "updatedByUid", "updatedAt"]
     }
   },
   "firestore": {
@@ -141,6 +178,12 @@
         "$ref": "#/entities/AppInstall"
       },
       "description": "Write-once installation receipt paired atomically with /app_stats/global."
+    },
+    "/app_releases/{releaseId}": {
+      "schema": {
+        "$ref": "#/entities/AppRelease"
+      },
+      "description": "Publicly readable latest release metadata document ('latest') writable only by verified admins."
     }
   }
 }

@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -28,10 +29,12 @@ class LocalPreferencesStore(context: Context) {
         private val KEY_INSTALL_ID = stringPreferencesKey("babla_install_id")
         private val KEY_INSTALL_RECORDED = booleanPreferencesKey("babla_install_recorded")
         private val KEY_DEAD_URLS = stringSetPreferencesKey("babla_dead_stream_urls")
+        private val KEY_LAST_NOTIFIED_VERSION = intPreferencesKey("babla_last_notified_version")
+        private val KEY_NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("babla_notif_perm_asked")
     }
 
     val selectedLang: Flow<AppLang> = dataStore.data.map { prefs ->
-        AppLang.fromCode(prefs[KEY_LANG])
+        AppLang.fromCodeOrSystem(prefs[KEY_LANG])
     }
 
     val localSources: Flow<List<Source>> = dataStore.data.map { prefs ->
@@ -67,6 +70,27 @@ class LocalPreferencesStore(context: Context) {
     suspend fun markInstallRecorded() {
         dataStore.edit { prefs ->
             prefs[KEY_INSTALL_RECORDED] = true
+        }
+    }
+
+    suspend fun getLastNotifiedVersion(): Int =
+        dataStore.data.first()[KEY_LAST_NOTIFIED_VERSION] ?: 0
+
+    suspend fun setLastNotifiedVersion(versionCode: Int) {
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_LAST_NOTIFIED_VERSION] ?: 0
+            if (versionCode > current) {
+                prefs[KEY_LAST_NOTIFIED_VERSION] = versionCode
+            }
+        }
+    }
+
+    suspend fun hasAskedNotificationPermission(): Boolean =
+        dataStore.data.first()[KEY_NOTIFICATION_PERMISSION_ASKED] == true
+
+    suspend fun markNotificationPermissionAsked() {
+        dataStore.edit { prefs ->
+            prefs[KEY_NOTIFICATION_PERMISSION_ASKED] = true
         }
     }
 

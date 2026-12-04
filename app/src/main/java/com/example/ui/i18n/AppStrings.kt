@@ -1,6 +1,7 @@
 package com.example.ui.i18n
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import java.util.Locale
 
 enum class AppLang(
     val code: String,
@@ -17,6 +18,23 @@ enum class AppLang(
     companion object {
         fun fromCode(code: String?): AppLang =
             entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: EN
+
+        fun fromSystemLocale(locale: Locale = Locale.getDefault()): AppLang {
+            val lang = locale.language.lowercase(Locale.ROOT)
+            return when {
+                lang == "tr" -> TR
+                lang == "ar" -> AR
+                lang == "ckb" || lang == "sdh" -> CKB
+                lang == "ku" || lang == "kmr" -> KU
+                else -> EN
+            }
+        }
+
+        fun fromCodeOrSystem(code: String?, locale: Locale = Locale.getDefault()): AppLang {
+            if (code.isNullOrBlank()) return fromSystemLocale(locale)
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) }
+                ?: fromSystemLocale(locale)
+        }
     }
 }
 
@@ -81,6 +99,25 @@ data class BablaStrings(
     val removedDeadSuffix: String,
     val offlineError: String,
     val updateApp: String,
+    val updateChannelName: String,
+    val updateChannelDesc: String,
+    val updateAvailableTitle: String,
+    val updateAvailableBody: String,
+    val updateNow: String,
+    val updateLater: String,
+    val updateUpToDate: String,
+    val currentVersionLabel: String,
+    val newVersionLabel: String,
+    val publishUpdateTitle: String,
+    val publishUpdateDesc: String,
+    val publishUpdateBtn: String,
+    val publishingUpdate: String,
+    val publishUpdateSuccess: String,
+    val versionCodeLabel: String,
+    val versionNameLabel: String,
+    val downloadUrlLabel: String,
+    val releaseNotesLabel: String,
+    val forceUpdateLabel: String,
     val installsLabel: String,
     val developedByLabel: String,
     val developerName: String,
@@ -95,7 +132,6 @@ data class BablaStrings(
         return when (lower) {
             "kurdish", "kurdish tv", "kurd" -> categoryNames["Kürtçe TV"] ?: trimmed
             "sports", "sport", "spor" -> categoryNames["Spor"] ?: trimmed
-            "alwan", "alwan live" -> categoryNames["Alwan Live"] ?: trimmed
             "news", "haber" -> categoryNames["Haber"] ?: trimmed
             "kids", "children", "animation", "çocuk" -> categoryNames["Çocuk"] ?: trimmed
             "movies", "movie", "films", "film", "cinema" -> categoryNames["Filmler"] ?: trimmed
@@ -178,13 +214,31 @@ object AppStringsTable {
         removedDeadSuffix = "non-working channels removed",
         offlineError = "No internet connection",
         updateApp = "Update",
+        updateChannelName = "App Updates",
+        updateChannelDesc = "Notifications when a new version of BABLA TV is released",
+        updateAvailableTitle = "New Update Available",
+        updateAvailableBody = "A new version of BABLA TV is ready. Update now to get the latest improvements and channels.",
+        updateNow = "Update Now",
+        updateLater = "Later",
+        updateUpToDate = "Your app is up to date",
+        currentVersionLabel = "Current Version",
+        newVersionLabel = "New Version",
+        publishUpdateTitle = "Broadcast Update to All Devices",
+        publishUpdateDesc = "When you publish, every installed device is notified in its system language to update.",
+        publishUpdateBtn = "Send Update Notification",
+        publishingUpdate = "Publishing…",
+        publishUpdateSuccess = "Update published to all devices.",
+        versionCodeLabel = "Version Code",
+        versionNameLabel = "Version Name (e.g. 1.2)",
+        downloadUrlLabel = "Update / Download URL",
+        releaseNotesLabel = "Change notes (optional)",
+        forceUpdateLabel = "Require immediate update",
         installsLabel = "Installs",
         developedByLabel = "Developed by",
         developerName = "KHALID NAJEM SLEVANAY",
         categoryNames = mapOf(
             "Kürtçe TV" to "Kurdish TV",
             "Spor" to "Sports",
-            "Alwan Live" to "Alwan Live",
             "Haber" to "News",
             "Çocuk" to "Kids",
             "Sinema & Dizi" to "Cinema & Series",
@@ -265,13 +319,31 @@ object AppStringsTable {
         removedDeadSuffix = "کەناڵێن نەکارا هاتنە ژێبرن",
         offlineError = "پەیوەندیا ئینتەرنێتێ نینە",
         updateApp = "نووکرن",
+        updateChannelName = "نووکرنێن ئەپی",
+        updateChannelDesc = "ئاگەهداری دەما گوهۆڕین و وەشانێن نوو یێن BABLA TV دەردکەڤن",
+        updateAvailableTitle = "نووکرنا نوو بەردەستە",
+        updateAvailableBody = "وەشانەکا نوو یا BABLA TV بەردەستە. بۆ وەرگرتنا گوهۆڕین و کەناڵێن نوو نوکە بنووکە.",
+        updateNow = "نوکە بنووکە",
+        updateLater = "پاشتر",
+        updateUpToDate = "ئەپێ تە یێ نووکریە",
+        currentVersionLabel = "وەشانێ نها",
+        newVersionLabel = "وەشانێ نوو",
+        publishUpdateTitle = "بەلاڤکرنا نووکرنێ بۆ هەمی ئامێران",
+        publishUpdateDesc = "دەما تو بەلاڤ دکەی، ئاگەهداریا نووکرنێ ب زمانێ سیستەمێ بۆ هەمی ئامێران دچیت.",
+        publishUpdateBtn = "ئاگەهداریا نووکرنێ بنێرە",
+        publishingUpdate = "بەلاڤدکەت…",
+        publishUpdateSuccess = "نووکرن بۆ هەمی ئامێران هاتە بەلاڤکرن.",
+        versionCodeLabel = "کۆدێ وەشانی",
+        versionNameLabel = "ناڤێ وەشانی (نموونە 1.2)",
+        downloadUrlLabel = "لینکێ نووکرنێ / داگرتنێ",
+        releaseNotesLabel = "تێبینیێن گوهۆڕینان (دڵخواز)",
+        forceUpdateLabel = "هۆشداریا نووکرنا پێدڤی",
         installsLabel = "دامەزراندن",
         developedByLabel = "دروستکرن ژ لایێ",
         developerName = "خالد نجم سليفانى",
         categoryNames = mapOf(
             "Kürtçe TV" to "تیڤیێن کوردی",
             "Spor" to "وەرزش",
-            "Alwan Live" to "Alwan Live",
             "Haber" to "نووچە",
             "Çocuk" to "زارۆک",
             "Sinema & Dizi" to "سینەما و زنجیرە",
@@ -352,13 +424,31 @@ object AppStringsTable {
         removedDeadSuffix = "کەناڵی ناچالاک سڕایەوە",
         offlineError = "پەیوەندی ئینتەرنێت نییە",
         updateApp = "نوێکردنەوە",
+        updateChannelName = "نوێکردنەوەکانی ئەپ",
+        updateChannelDesc = "ئاگادارکردنەوە کاتێک وەشانی نوێی BABLA TV بڵاودەکرێتەوە",
+        updateAvailableTitle = "نوێکردنەوەی نوێ بەردەستە",
+        updateAvailableBody = "وەشانێکی نوێی BABLA TV ئامادەیە. ئێستا نوێی بکەرەوە بۆ گۆڕانکاری و کەناڵە نوێیەکان.",
+        updateNow = "ئێستا نوێ بکەرەوە",
+        updateLater = "دواتر",
+        updateUpToDate = "ئەپەکەت نوێکراوەتەوە",
+        currentVersionLabel = "وەشانی ئێستا",
+        newVersionLabel = "وەشانی نوێ",
+        publishUpdateTitle = "ناردنی نوێکردنەوە بۆ هەموو ئامێرەکان",
+        publishUpdateDesc = "کاتێک بڵاوی دەکەیتەوە، ئاگادارکردنەوەی نوێکردنەوە بە زمانی سیستەم دەچێت بۆ هەموو ئامێرەکان.",
+        publishUpdateBtn = "ئاگادارکردنەوەی نوێکردنەوە بنێرە",
+        publishingUpdate = "بڵاودەکرێتەوە…",
+        publishUpdateSuccess = "نوێکردنەوە بۆ هەموو ئامێرەکان بڵاوکرایەوە.",
+        versionCodeLabel = "کۆدی وەشان",
+        versionNameLabel = "ناوی وەشان (بۆ نموونە 1.2)",
+        downloadUrlLabel = "بەستەری نوێکردنەوە / داگرتن",
+        releaseNotesLabel = "تێبینیی گۆڕانکارییەکان (ئارەزوومەندانە)",
+        forceUpdateLabel = "ئاگادارکردنەوەی نوێکردنەوەی پێویست",
         installsLabel = "دامەزراندن",
         developedByLabel = "دروستکراوە لەلایەن",
         developerName = "خالد نجم سليفانى",
         categoryNames = mapOf(
             "Kürtçe TV" to "کەناڵە کوردییەکان",
             "Spor" to "وەرزش",
-            "Alwan Live" to "Alwan Live",
             "Haber" to "هەواڵ",
             "Çocuk" to "منداڵان",
             "Sinema & Dizi" to "سینەما و زنجیرە",
@@ -439,13 +529,31 @@ object AppStringsTable {
         removedDeadSuffix = "çalışmayan kanal silindi",
         offlineError = "İnternet bağlantısı yok",
         updateApp = "Güncelleme",
+        updateChannelName = "Uygulama Güncellemeleri",
+        updateChannelDesc = "BABLA TV için yeni bir değişiklik veya sürüm yayınlandığında bildirim gönderir",
+        updateAvailableTitle = "Yeni Güncelleme Mevcut",
+        updateAvailableBody = "BABLA TV'nin yeni sürümü yayınlandı. En son değişiklikler ve kanallar için şimdi güncelleyin.",
+        updateNow = "Şimdi Güncelle",
+        updateLater = "Daha Sonra",
+        updateUpToDate = "Uygulamanız güncel",
+        currentVersionLabel = "Mevcut Sürüm",
+        newVersionLabel = "Yeni Sürüm",
+        publishUpdateTitle = "Tüm Cihazlara Güncelleme Yayınla",
+        publishUpdateDesc = "Yayınladığınızda uygulama yüklü tüm cihazlara kendi sistem dilinde güncelleme bildirimi gider.",
+        publishUpdateBtn = "Güncelleme Bildirimi Gönder",
+        publishingUpdate = "Yayınlanıyor…",
+        publishUpdateSuccess = "Güncelleme tüm cihazlara yayınlandı.",
+        versionCodeLabel = "Sürüm Kodu",
+        versionNameLabel = "Sürüm Adı (ör. 1.2)",
+        downloadUrlLabel = "Güncelleme / İndirme Bağlantısı",
+        releaseNotesLabel = "Değişiklik notları (isteğe bağlı)",
+        forceUpdateLabel = "Zorunlu güncelleme uyarısı",
         installsLabel = "Yükleme",
         developedByLabel = "Geliştiren",
         developerName = "KHALID NAJEM SLEVANAY",
         categoryNames = mapOf(
             "Kürtçe TV" to "Kürtçe TV",
             "Spor" to "Spor",
-            "Alwan Live" to "Alwan Live",
             "Haber" to "Haber",
             "Çocuk" to "Çocuk",
             "Sinema & Dizi" to "Sinema & Dizi",
@@ -526,13 +634,31 @@ object AppStringsTable {
         removedDeadSuffix = "قناة معطلة تم حذفها",
         offlineError = "لا يوجد اتصال بالإنترنت",
         updateApp = "تحديث",
+        updateChannelName = "تحديثات التطبيق",
+        updateChannelDesc = "إشعارات عند إصدار نسخة جديدة أو تغييرات في BABLA TV",
+        updateAvailableTitle = "يتوفر تحديث جديد",
+        updateAvailableBody = "يتوفر إصدار جديد من BABLA TV. حدّث الآن للحصول على أحدث التغييرات والقنوات.",
+        updateNow = "حدّث الآن",
+        updateLater = "لاحقاً",
+        updateUpToDate = "تطبيقك محدّث",
+        currentVersionLabel = "الإصدار الحالي",
+        newVersionLabel = "الإصدار الجديد",
+        publishUpdateTitle = "إرسال تحديث لجميع الأجهزة",
+        publishUpdateDesc = "عند النشر، يصل إشعار التحديث إلى جميع الأجهزة المثبتة بلغة النظام الخاصة بها.",
+        publishUpdateBtn = "إرسال إشعار التحديث",
+        publishingUpdate = "جارٍ النشر…",
+        publishUpdateSuccess = "تم نشر التحديث لجميع الأجهزة.",
+        versionCodeLabel = "رقم الإصدار",
+        versionNameLabel = "اسم الإصدار (مثال 1.2)",
+        downloadUrlLabel = "رابط التحديث / التنزيل",
+        releaseNotesLabel = "ملاحظات التغيير (اختياري)",
+        forceUpdateLabel = "تحديث إلزامي",
         installsLabel = "تثبيت",
         developedByLabel = "تطوير وتصميم",
         developerName = "خالد نجم سليفانى",
         categoryNames = mapOf(
             "Kürtçe TV" to "القنوات الكردية",
             "Spor" to "رياضة",
-            "Alwan Live" to "Alwan Live",
             "Haber" to "أخبار",
             "Çocuk" to "أطفال",
             "Sinema & Dizi" to "سينما ومسلسلات",

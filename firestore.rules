@@ -29,6 +29,16 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email == 'akm4312064@gmail.com' &&
+          request.auth.token.email_verified == true
+        )
+      );
+    }
+
     function isValidUserProfile(data, userId) {
       return data.userId is string &&
              data.userId == userId &&
@@ -79,6 +89,26 @@ service cloud.firestore {
              data.installId == installId &&
              data.createdAt is timestamp &&
              data.createdAt <= request.time;
+    }
+
+    function isValidAppRelease(data) {
+      return data.latestVersionCode is int &&
+             data.latestVersionCode >= 1 &&
+             data.latestVersionCode <= 1000000 &&
+             data.latestVersionName is string &&
+             data.latestVersionName.size() >= 1 &&
+             data.latestVersionName.size() <= 32 &&
+             data.downloadUrl is string &&
+             data.downloadUrl.size() >= 8 &&
+             data.downloadUrl.size() <= 2048 &&
+             data.downloadUrl.matches('^https?://.*$') &&
+             data.releaseNotes is string &&
+             data.releaseNotes.size() <= 1000 &&
+             data.forceUpdate is bool &&
+             data.updatedByUid is string &&
+             data.updatedByUid == request.auth.uid &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
     }
 
     match /users/{userId} {
@@ -153,6 +183,28 @@ service cloud.firestore {
                        incoming().keys().hasOnly(['installId', 'createdAt']) &&
                        isValidAppInstall(incoming(), installId) &&
                        existsAfter(/databases/$(database)/documents/app_stats/global);
+    }
+
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+
+    match /app_releases/{releaseId} {
+      allow get: if releaseId == 'latest';
+      allow list: if false;
+
+      allow create: if releaseId == 'latest' &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['latestVersionCode', 'latestVersionName', 'downloadUrl', 'releaseNotes', 'forceUpdate', 'updatedByUid', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['latestVersionCode', 'latestVersionName', 'downloadUrl', 'releaseNotes', 'forceUpdate', 'updatedByUid', 'updatedAt']) &&
+                       isValidAppRelease(incoming());
+
+      allow update: if releaseId == 'latest' &&
+                       isAdmin() &&
+                       isValidAppRelease(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['latestVersionCode', 'latestVersionName', 'downloadUrl', 'releaseNotes', 'forceUpdate', 'updatedByUid', 'updatedAt']);
+
+      allow delete: if false;
     }
   }
 }

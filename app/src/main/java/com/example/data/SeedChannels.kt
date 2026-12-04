@@ -1314,7 +1314,7 @@ object SeedChannels {
     val defaultChannels: List<Channel> by lazy {
         M3uParser.organizeChannelsByCategory(
             M3uParser.mergeDuplicateChannels(
-                curatedBaseChannels + KrdOnlineChannels.channels + LiveTvMediaChannels.channels + AlwanLiveChannels.channels + BrazilSportsChannels.channels + KardoKurdishChannels.channels,
+                curatedBaseChannels + KrdOnlineChannels.channels + LiveTvMediaChannels.channels + BrazilSportsChannels.channels + KardoKurdishChannels.channels,
                 startingChannelNumber = 1
             ),
             startingChannelNumber = 1

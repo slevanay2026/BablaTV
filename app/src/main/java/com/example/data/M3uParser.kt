@@ -49,7 +49,6 @@ object M3uParser {
     private val curatedCategoryOrder = listOf(
         "Kürtçe TV",
         "Spor",
-        "Alwan Live",
         "Haber",
         "Çocuk",
         "Sinema & Dizi",
@@ -311,16 +310,14 @@ object M3uParser {
             }
 
             val normName = normalizeChannelMergeKey(item.name)
-            val isDedicatedAlwan = item.category.equals(AlwanLiveChannels.CATEGORY_NAME, ignoreCase = true)
             val mergeKey = if (normName.isNotEmpty()) {
-                if (isDedicatedAlwan) "alwan:${item.contentType}:$normName"
-                else "${item.contentType}:$normName"
+                "${item.contentType}:$normName"
             } else {
                 "url:${item.streamUrl}"
             }
 
             val existingIdx = keyToIndex[mergeKey]
-                ?: if (isDedicatedAlwan) null else urlToIndex[item.streamUrl]
+                ?: urlToIndex[item.streamUrl]
             if (existingIdx == null) {
                 val uniqueServers = item.availableServers
                 merged.add(
@@ -404,8 +401,6 @@ object M3uParser {
             !nameLower.contains("radyotelekom")
 
         return when {
-            catLower == "alwan live" || catLower.contains("alwan") -> AlwanLiveChannels.CATEGORY_NAME
-
             isRadioChannel -> "Radyo"
 
             isBeinSport ||
@@ -574,6 +569,45 @@ object M3uParser {
                 "Canlı Akış • M3U"
             )
         }
+    }
+
+    fun toM3uPlaylist(
+        channels: List<Channel>,
+        includeBackupServers: Boolean = true
+    ): String {
+        val sb = StringBuilder(channels.size * 160)
+        sb.append("#EXTM3U\n")
+        for (channel in channels) {
+            val servers = if (includeBackupServers) {
+                channel.availableServers
+            } else {
+                listOf(channel.streamUrl.trim()).filter { it.isNotEmpty() }
+            }
+            if (servers.isEmpty()) continue
+            val safeId = channel.id.replace("\"", "").replace('\n', ' ').replace('\r', ' ').trim()
+            val safeCategory = channel.category.replace("\"", "'").replace('\n', ' ').replace('\r', ' ').trim()
+            val safeLogo = channel.logoUrl
+                ?.replace("\"", "")
+                ?.replace('\n', ' ')
+                ?.replace('\r', ' ')
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+
+            servers.forEachIndexed { idx, rawUrl ->
+                val cleanUrl = sanitizeStreamUrl(rawUrl)
+                if (!isValidStreamUrl(cleanUrl)) return@forEachIndexed
+                val baseName = channel.name.replace("\"", "'").replace('\n', ' ').replace('\r', ' ').trim()
+                val displayName = if (idx == 0) baseName else "$baseName (Yedek ${idx + 1})"
+                sb.append("#EXTINF:-1")
+                if (safeId.isNotEmpty()) sb.append(" tvg-id=\"").append(safeId).append('"')
+                sb.append(" tvg-name=\"").append(displayName).append('"')
+                if (safeLogo != null) sb.append(" tvg-logo=\"").append(safeLogo).append('"')
+                if (safeCategory.isNotEmpty()) sb.append(" group-title=\"").append(safeCategory).append('"')
+                sb.append(',').append(displayName).append('\n')
+                sb.append(cleanUrl).append('\n')
+            }
+        }
+        return sb.toString()
     }
 
     fun deriveLabelFromUrl(url: String): String {

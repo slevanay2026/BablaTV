@@ -11,10 +11,16 @@ import com.example.data.AiOrganizerRepository
 import com.example.data.ChannelLogoResolver
 import com.example.data.LocalPreferencesStore
 import com.example.data.XtreamClient
+import com.example.update.UpdateCheckWorker
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 class BablaTvApp : Application(), ImageLoaderFactory {
+
+    override fun onCreate() {
+        super.onCreate()
+        UpdateCheckWorker.schedule(this)
+    }
 
     val localStore: LocalPreferencesStore by lazy { LocalPreferencesStore(this) }
     val xtreamClient: XtreamClient by lazy { XtreamClient() }

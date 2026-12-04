@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -163,6 +164,7 @@ fun FloatingLangPicker(
     currentLang: AppLang,
     onPickLang: (AppLang) -> Unit,
     onUpdateClick: (() -> Unit)? = null,
+    hasUpdate: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
@@ -202,17 +204,28 @@ fun FloatingLangPicker(
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                             modifier = Modifier.padding(horizontal = 12.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.SystemUpdate,
-                                contentDescription = strings.updateApp,
-                                tint = BablaGold,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Box {
+                                Icon(
+                                    imageVector = Icons.Filled.SystemUpdate,
+                                    contentDescription = strings.updateApp,
+                                    tint = BablaGold,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                if (hasUpdate) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .align(Alignment.TopEnd)
+                                            .clip(CircleShape)
+                                            .background(BablaCrimson)
+                                    )
+                                }
+                            }
                             Text(
                                 text = strings.updateApp,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = BablaTextPrimary
+                                color = if (hasUpdate) BablaGold else BablaTextPrimary
                             )
                         }
                     }

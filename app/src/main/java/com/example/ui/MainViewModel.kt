@@ -108,7 +108,7 @@ class MainViewModel(
 ) : ViewModel() {
 
     val currentLang: StateFlow<AppLang> = localStore.selectedLang
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), AppLang.EN)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), AppLang.fromSystemLocale())
 
     private val cloudSources = MutableStateFlow<List<Source>>(emptyList())
 

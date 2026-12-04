@@ -267,3 +267,76 @@ test("App stats & installs: atomic single increment allowed, tampering and listi
   });
   await assertSucceeds(batch2.commit());
 });
+
+test("App releases: public get allowed, list/delete/non-admin/unverified email denied, verified admin create & update allowed", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@example.com",
+    email_verified: true,
+  }).firestore();
+  const spoofAdminDb = testEnv.authenticatedContext("spoof_uid", {
+    email: "akm4312064@gmail.com",
+    email_verified: false,
+  }).firestore();
+  const adminDb = testEnv.authenticatedContext("admin_uid_1", {
+    email: "akm4312064@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  const past = new Date(Date.now() - 2000);
+  const validPayload = {
+    latestVersionCode: 2,
+    latestVersionName: "1.1",
+    downloadUrl: "https://t.me/slvytv",
+    releaseNotes: "Yeni kanallar ve düzeltmeler",
+    forceUpdate: false,
+    updatedByUid: "admin_uid_1",
+    updatedAt: past,
+  };
+
+  // Public get on 'latest' allowed; listing collection denied
+  await assertSucceeds(unauthDb.collection("app_releases").doc("latest").get());
+  await assertFails(unauthDb.collection("app_releases").get());
+
+  // Unauthenticated, regular user, and unverified admin email spoof cannot publish
+  await assertFails(unauthDb.collection("app_releases").doc("latest").set(validPayload));
+  await assertFails(
+    aliceDb.collection("app_releases").doc("latest").set({
+      ...validPayload,
+      updatedByUid: ALICE_UID,
+    })
+  );
+  await assertFails(
+    spoofAdminDb.collection("app_releases").doc("latest").set({
+      ...validPayload,
+      updatedByUid: "spoof_uid",
+    })
+  );
+
+  // Ghost field or invalid downloadUrl rejected even for verified admin
+  await assertFails(
+    adminDb.collection("app_releases").doc("latest").set({
+      ...validPayload,
+      extraField: "bad",
+    })
+  );
+  await assertFails(
+    adminDb.collection("app_releases").doc("latest").set({
+      ...validPayload,
+      downloadUrl: "ftp://bad.example.com/app.apk",
+    })
+  );
+
+  // Verified admin create & update succeed; delete denied
+  await assertSucceeds(adminDb.collection("app_releases").doc("latest").set(validPayload));
+  await assertSucceeds(
+    adminDb.collection("app_releases").doc("latest").update({
+      latestVersionCode: 3,
+      latestVersionName: "1.2",
+      updatedByUid: "admin_uid_1",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(adminDb.collection("app_releases").doc("latest").delete());
+});
+

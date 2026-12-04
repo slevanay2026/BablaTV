@@ -1,7 +1,10 @@
 package com.example
 
+import com.example.data.AppRelease
+import com.example.data.AppReleaseRepository
 import com.example.data.ChannelLogoResolver
 import com.example.data.M3uParser
+import com.example.data.ReleaseLookupResult
 import com.example.data.SeedChannels
 import com.example.data.XtreamClient
 import com.example.data.model.BuiltInSources
@@ -12,11 +15,13 @@ import com.example.data.model.Source
 import com.example.ui.BrowserUiState
 import com.example.ui.i18n.AppLang
 import com.example.ui.i18n.AppStringsTable
+import com.google.firebase.firestore.FieldValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class ExampleUnitTest {
     @Test
@@ -142,7 +147,7 @@ class ExampleUnitTest {
         val categories = kurdish.extra.map { it.category }.toSet()
         assertTrue("Kürtçe TV" in categories)
         assertTrue("Spor" in categories)
-        assertTrue("Alwan Live" in categories)
+        assertTrue("Alwan Live" !in categories)
         assertTrue("Haber" in categories)
         assertTrue("Çocuk" in categories)
         assertTrue("Sinema & Dizi" in categories)
@@ -156,15 +161,18 @@ class ExampleUnitTest {
         assertTrue("Filmler" in categories)
         assertTrue("Diziler" in categories)
 
-        val alwanChannels = kurdish.extra.filter { it.category == "Alwan Live" }
-        assertEquals(16, alwanChannels.size)
-        assertTrue(alwanChannels.any { it.name == "ALWAN SPORT 1" })
-        assertTrue(alwanChannels.any { it.name == "ALWAN SPORT 9" })
-        assertTrue(alwanChannels.any { it.name == "LD SPORT" })
-        assertTrue(alwanChannels.any { it.name == "ASO SPORT" })
-        assertTrue(alwanChannels.any { it.name == "FALCON EYE 1" })
-        assertTrue(alwanChannels.any { it.name == "FALCON EYE 2" })
-        assertTrue(alwanChannels.all { it.serverCount >= 2 })
+        assertTrue(
+            kurdish.extra.none {
+                it.name.contains("alwan", ignoreCase = true) ||
+                    it.category.equals("Alwan Live", ignoreCase = true)
+            }
+        )
+        assertTrue(
+            SeedChannels.defaultChannels.none {
+                it.name.contains("alwan", ignoreCase = true) ||
+                    it.category.equals("Alwan Live", ignoreCase = true)
+            }
+        )
 
         val irakChannels = kurdish.extra.filter { it.category == "Irak TV" }
         assertTrue("Expected >= 8 Irak TV channels, was ${irakChannels.size}", irakChannels.size >= 8)
@@ -667,6 +675,25 @@ class ExampleUnitTest {
 
         listOf(en, ku, ckb, tr, ar).forEach { s ->
             assertTrue(s.updateApp.isNotBlank())
+            assertTrue(s.updateChannelName.isNotBlank())
+            assertTrue(s.updateChannelDesc.isNotBlank())
+            assertTrue(s.updateAvailableTitle.isNotBlank())
+            assertTrue(s.updateAvailableBody.isNotBlank())
+            assertTrue(s.updateNow.isNotBlank())
+            assertTrue(s.updateLater.isNotBlank())
+            assertTrue(s.updateUpToDate.isNotBlank())
+            assertTrue(s.currentVersionLabel.isNotBlank())
+            assertTrue(s.newVersionLabel.isNotBlank())
+            assertTrue(s.publishUpdateTitle.isNotBlank())
+            assertTrue(s.publishUpdateDesc.isNotBlank())
+            assertTrue(s.publishUpdateBtn.isNotBlank())
+            assertTrue(s.publishingUpdate.isNotBlank())
+            assertTrue(s.publishUpdateSuccess.isNotBlank())
+            assertTrue(s.versionCodeLabel.isNotBlank())
+            assertTrue(s.versionNameLabel.isNotBlank())
+            assertTrue(s.downloadUrlLabel.isNotBlank())
+            assertTrue(s.releaseNotesLabel.isNotBlank())
+            assertTrue(s.forceUpdateLabel.isNotBlank())
             assertTrue(s.installsLabel.isNotBlank())
             assertTrue(s.developedByLabel.isNotBlank())
             assertTrue(s.cleanDeadChannels.isNotBlank())
@@ -676,6 +703,101 @@ class ExampleUnitTest {
             assertTrue(s.removedDeadSuffix.isNotBlank())
             assertTrue(s.offlineError.isNotBlank())
         }
+    }
+
+    @Test
+    fun appLang_resolvesSystemLocaleAndCodeOverridesCorrectly() {
+        assertEquals(AppLang.TR, AppLang.fromSystemLocale(Locale.forLanguageTag("tr")))
+        assertEquals(AppLang.AR, AppLang.fromSystemLocale(Locale.forLanguageTag("ar")))
+        assertEquals(AppLang.KU, AppLang.fromSystemLocale(Locale.forLanguageTag("ku")))
+        assertEquals(AppLang.KU, AppLang.fromSystemLocale(Locale.forLanguageTag("kmr")))
+        assertEquals(AppLang.CKB, AppLang.fromSystemLocale(Locale.forLanguageTag("ckb")))
+        assertEquals(AppLang.CKB, AppLang.fromSystemLocale(Locale.forLanguageTag("sdh")))
+        assertEquals(AppLang.EN, AppLang.fromSystemLocale(Locale.ENGLISH))
+        assertEquals(AppLang.EN, AppLang.fromSystemLocale(Locale.GERMAN))
+
+        assertEquals(AppLang.TR, AppLang.fromCodeOrSystem(null, Locale.forLanguageTag("tr")))
+        assertEquals(AppLang.CKB, AppLang.fromCodeOrSystem("", Locale.forLanguageTag("ckb")))
+        assertEquals(AppLang.EN, AppLang.fromCodeOrSystem("en", Locale.forLanguageTag("tr")))
+        assertEquals(AppLang.AR, AppLang.fromCodeOrSystem("ar", Locale.forLanguageTag("en")))
+    }
+
+    @Test
+    fun appRelease_checksVersionAndBuildsRulesCompliantPublishPayload() {
+        val release = AppRelease(
+            latestVersionCode = 5,
+            latestVersionName = "2.0",
+            downloadUrl = "https://t.me/slvytv",
+            releaseNotes = "Bug fixes",
+            forceUpdate = true,
+            updatedByUid = "admin_uid",
+            updatedAtMillis = 1_700_000_000_000L
+        )
+        assertTrue(release.isNewerThan(4))
+        assertFalse(release.isNewerThan(5))
+        assertFalse(release.isNewerThan(6))
+
+        val payload = AppReleaseRepository.buildPublishPayload(
+            versionCode = 5,
+            versionName = " 2.0 ",
+            downloadUrl = "ftp://invalid.example.com/app.apk",
+            releaseNotes = " Bug fixes ",
+            forceUpdate = true,
+            uid = "admin_uid"
+        )
+        assertEquals(5, payload["latestVersionCode"])
+        assertEquals("2.0", payload["latestVersionName"])
+        assertEquals(AppReleaseRepository.DEFAULT_UPDATE_URL, payload["downloadUrl"])
+        assertEquals("Bug fixes", payload["releaseNotes"])
+        assertEquals(true, payload["forceUpdate"])
+        assertEquals("admin_uid", payload["updatedByUid"])
+        assertTrue(payload["updatedAt"] is FieldValue)
+
+        assertEquals(
+            4,
+            AppReleaseRepository.suggestedBroadcastVersionCode(
+                currentVersionCode = 3,
+                remoteVersionCode = null
+            )
+        )
+        assertEquals(
+            5,
+            AppReleaseRepository.suggestedBroadcastVersionCode(
+                currentVersionCode = 3,
+                remoteVersionCode = 4
+            )
+        )
+
+        assertFalse(
+            AppReleaseRepository.shouldAutoSyncAdminBuild(
+                currentVersionCode = 3,
+                lookup = ReleaseLookupResult.Error
+            )
+        )
+        assertTrue(
+            AppReleaseRepository.shouldAutoSyncAdminBuild(
+                currentVersionCode = 3,
+                lookup = ReleaseLookupResult.Loaded(null)
+            )
+        )
+        assertTrue(
+            AppReleaseRepository.shouldAutoSyncAdminBuild(
+                currentVersionCode = 3,
+                lookup = ReleaseLookupResult.Loaded(release.copy(latestVersionCode = 2))
+            )
+        )
+        assertFalse(
+            AppReleaseRepository.shouldAutoSyncAdminBuild(
+                currentVersionCode = 3,
+                lookup = ReleaseLookupResult.Loaded(release.copy(latestVersionCode = 3))
+            )
+        )
+        assertFalse(
+            AppReleaseRepository.shouldAutoSyncAdminBuild(
+                currentVersionCode = 3,
+                lookup = ReleaseLookupResult.Loaded(release.copy(latestVersionCode = 5))
+            )
+        )
     }
 
     @Test
@@ -722,5 +844,17 @@ class ExampleUnitTest {
         assertEquals(1, filtered[0].serverCount)
         assertEquals("Healthy Channel", filtered[1].name)
         assertEquals(2, filtered[1].channelNumber)
+    }
+
+    @Test
+    fun m3uParser_toM3uPlaylist_serializesAllSeedChannelsAndBackupsCleanly() {
+        val m3u = M3uParser.toM3uPlaylist(SeedChannels.defaultChannels, includeBackupServers = true)
+        assertTrue(m3u.startsWith("#EXTM3U\n"))
+        assertTrue(m3u.contains("https://live.rudaw.net/hls/rudaw-tv/master.m3u8"))
+        assertTrue(m3u.contains("https://lbgo.bozztv.com/ssh101/live/stv-oremar/playlist.m3u8"))
+        assertFalse(m3u.contains("alwan", ignoreCase = true))
+
+        val reparsed = M3uParser.parse(m3u, startingChannelNumber = 1)
+        assertTrue(reparsed.size >= SeedChannels.defaultChannels.size)
     }
 }

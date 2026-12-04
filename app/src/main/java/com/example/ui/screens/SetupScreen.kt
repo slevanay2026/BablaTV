@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SystemUpdate
 import java.text.NumberFormat
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,6 +73,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
+import com.example.data.AppRelease
 import com.example.data.model.Source
 import com.example.ui.AddSourceFormState
 import com.example.ui.components.BablaLogo
@@ -80,6 +83,8 @@ import com.example.ui.components.SourceDynamicLogo
 import com.example.ui.components.dpadTextFieldNavigation
 import com.example.ui.components.rememberTvFocusVisuals
 import com.example.ui.components.tvScale
+import com.example.ui.i18n.AppLang
+import com.example.ui.i18n.AppStringsTable
 import com.example.ui.i18n.LocalStrings
 import com.example.ui.theme.BablaCrimson
 import com.example.ui.theme.BablaEmerald
@@ -106,7 +111,9 @@ fun SetupScreen(
     onAddXtream: (name: String, server: String, username: String, password: String) -> Unit,
     onAddM3u: (name: String, url: String) -> Unit,
     onRemoveSource: (String) -> Unit,
-    onClearError: () -> Unit
+    onClearError: () -> Unit,
+    availableUpdate: AppRelease? = null,
+    onOpenUpdate: () -> Unit = {}
 ) {
     val strings = LocalStrings.current
     var formOpen by rememberSaveable { mutableStateOf(false) }
@@ -156,6 +163,8 @@ fun SetupScreen(
                             sources = sources,
                             isSignedIn = isSignedIn,
                             installCount = installCount,
+                            availableUpdate = availableUpdate,
+                            onOpenUpdate = onOpenUpdate,
                             formOpen = formOpen,
                             onToggleForm = { formOpen = !formOpen },
                             onOpenSource = onOpenSource,
@@ -202,6 +211,8 @@ fun SetupScreen(
                             sources = sources,
                             isSignedIn = isSignedIn,
                             installCount = installCount,
+                            availableUpdate = availableUpdate,
+                            onOpenUpdate = onOpenUpdate,
                             formOpen = formOpen,
                             onToggleForm = { formOpen = !formOpen },
                             onOpenSource = onOpenSource,
@@ -265,6 +276,8 @@ private fun SetupLeftColumn(
     sources: List<Source>,
     isSignedIn: Boolean,
     installCount: Long?,
+    availableUpdate: AppRelease?,
+    onOpenUpdate: () -> Unit,
     formOpen: Boolean,
     onToggleForm: () -> Unit,
     onOpenSource: (Source) -> Unit,
@@ -360,6 +373,85 @@ private fun SetupLeftColumn(
                     )
                     .padding(vertical = 4.dp)
             )
+        }
+
+        if (availableUpdate != null && availableUpdate.isNewerThan(BuildConfig.VERSION_CODE)) {
+            val systemLang = AppLang.fromSystemLocale()
+            val sysStrings = remember(systemLang) { AppStringsTable.forLang(systemLang) }
+            val updateBannerFocus = rememberTvFocusVisuals(
+                unfocusedBorderColor = BablaGold.copy(alpha = 0.55f),
+                focusedBorderColor = BablaGold
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Surface(
+                onClick = onOpenUpdate,
+                interactionSource = updateBannerFocus.interactionSource,
+                shape = RoundedCornerShape(16.dp),
+                color = if (updateBannerFocus.isFocused) {
+                    BablaSurfaceFocused
+                } else {
+                    BablaSurfaceElevated.copy(alpha = 0.92f)
+                },
+                border = updateBannerFocus.borderStroke,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tvScale(updateBannerFocus.scale)
+                    .testTag("setup_update_banner")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(BablaGold.copy(alpha = 0.16f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SystemUpdate,
+                            contentDescription = sysStrings.updateAvailableTitle,
+                            tint = BablaGold,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = "${sysStrings.updateAvailableTitle} • v${availableUpdate.latestVersionName}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = BablaGold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = availableUpdate.releaseNotes.ifBlank { sysStrings.updateAvailableBody },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = BablaTextSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(BablaCrimson)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = sysStrings.updateNow,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = BablaObsidianDeep
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(28.dp))
